@@ -1,0 +1,125 @@
+zabbix_export:
+  version: '6.0'
+  groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Templates/Applications
+  templates:
+    - uuid: 5960df3597b74ba5b9d0f1462bbe9f14
+      template: 'Template App Strongswan swanctl IPSec VPN'
+      name: 'Template App Strongswan swanctl IPSec VPN'
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: 0a0f3f5af68a476581b95291d8b7ab9c
+          name: 'StrongSWAN charon process'
+          type: ZABBIX_ACTIVE
+          key: 'proc.num[charon]'
+          delay: 5m
+          description: 'Check if charon process is running'
+          valuemap:
+            name: 'Process VPN IPSec'
+          triggers:
+            - uuid: d61ba685e6fd4fb8a592cadc7d0b5d81
+              expression: 'last(/Template App Strongswan swanctl IPSec VPN/proc.num[charon])<1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'last(/Template App Strongswan swanctl IPSec VPN/proc.num[charon],#2)=1'
+              name: 'IPSEC daemon not running on {HOST.NAME}'
+              description: 'Trigger to alarm about if ipsec process is down'
+      discovery_rules:
+        - uuid: c60fc99242cf4494bba58eb2f7f3e0a9
+          name: 'IPSEC discovery'
+          key: strongswan.conns.discovery
+          delay: 1h
+          item_prototypes:
+            - uuid: cb3d9ef3c0384307bfd903addaf28b7c
+              name: 'IPSec {#VPN_NAME} Bytes In'
+              key: 'strongswan.bytes.in[{#VPN_NAME}]'
+              units: B
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: vpn_name
+                  value: '{#VPN_NAME}'
+            - uuid: a1a767afef2f45d9800fee2876fb4d25
+              name: 'IPSec {#VPN_NAME} Bytes Out'
+              key: 'strongswan.bytes.out[{#VPN_NAME}]'
+              units: B
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: vpn_name
+                  value: '{#VPN_NAME}'
+            - uuid: d0c95a6690ad4f9585a63b06d7384307
+              name: 'IPSec {#VPN_NAME} SA expire'
+              key: 'strongswan.expires.in[{#VPN_NAME}]'
+              tags:
+                - tag: vpn_name
+                  value: '{#VPN_NAME}'
+            - uuid: c7b53e9fb2f24a49b3697f849eb0b4c6
+              name: 'IPSec {#VPN_NAME} Packets In'
+              key: 'strongswan.packets.in[{#VPN_NAME}]'
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: vpn_name
+                  value: '{#VPN_NAME}'
+            - uuid: 1efc5e0461324c51a120be60039acb25
+              name: 'IPSec {#VPN_NAME} Packets Out'
+              key: 'strongswan.packets.out[{#VPN_NAME}]'
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: vpn_name
+                  value: '{#VPN_NAME}'
+            - uuid: 1e23fa0e8bef4351a299a7363dce249d
+              name: 'IPSec {#VPN_NAME} uptime'
+              key: 'strongswan.uptime[{#VPN_NAME}]'
+              tags:
+                - tag: vpn_name
+                  value: '{#VPN_NAME}'
+              trigger_prototypes:
+                - uuid: 6a832485f9d34b1c951e8d24e22c8894
+                  expression: 'sum(/Template App Strongswan swanctl IPSec VPN/strongswan.uptime[{#VPN_NAME}],#5)=0'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'sum(/Template App Strongswan swanctl IPSec VPN/strongswan.uptime[{#VPN_NAME}],#3)<>0'
+                  name: 'Strongswan tunnel {#VPN_NAME} is down'
+                  priority: AVERAGE
+                  tags:
+                    - tag: action
+                      value: restart-service
+                    - tag: priority
+                      value: critical
+                    - tag: scope
+                      value: availability
+      tags:
+        - tag: component
+          value: vpn
+        - tag: service
+          value: network
+        - tag: technology
+          value: strongswan
+      valuemaps:
+        - uuid: b2bc5389d5f149d78d966852c07eacb0
+          name: 'Process VPN IPSec'
+          mappings:
+            - value: '1'
+              newvalue: Running
+            - value: '0'
+              newvalue: Stopped
+        - uuid: 59fe35023fa34bc7a0a5f02f77b7128b
+          name: 'VPN IPSec status'
+          mappings:
+            - value: '1'
+              newvalue: Up
+            - value: '0'
+              newvalue: Down

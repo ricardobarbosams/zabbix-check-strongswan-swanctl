@@ -1,0 +1,2 @@
+# Permite ao usuário zabbix rodar os comandos de monitoramento sem senha
+zabbix ALL=(ALL) NOPASSWD: /usr/sbin/swanctl, /usr/sbin/hping3
